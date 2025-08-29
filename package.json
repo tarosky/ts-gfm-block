@@ -1,0 +1,34 @@
+{
+	"name": "ts-gfm-block",
+	"version": "1.0.0",
+	"description": "Example block scaffolded with Create Block tool.",
+	"author": "Tarosky",
+	"license": "GPL-3.0-or-later",
+	"main": "build/index.js",
+	"scripts": {
+		"build": "wp-scripts build --blocks-manifest",
+		"format": "wp-scripts format",
+		"lint:css": "wp-scripts lint-style",
+		"lint:js": "wp-scripts lint-js",
+		"lint": "npm run lint:css && npm run lint:js",
+		"packages-update": "wp-scripts packages-update",
+		"plugin-zip": "wp-scripts plugin-zip",
+		"release": "npm run build && npm run plugin-zip",
+		"watch": "wp-scripts start --blocks-manifest",
+		"env": "wp-env",
+		"start": "wp-env start",
+		"stop": "wp-env stop",
+		"cli": "wp-env cli run wp",
+		"cli:test": "wp-env tests-cli run wp"
+	},
+	"devDependencies": {
+		"@wordpress/env": "^10.29.0",
+		"@wordpress/scripts": "^30.22.0"
+	},
+	"engines": {
+		"node": ">=20"
+	},
+	"volta": {
+		"node": "20.19.4"
+	}
+}

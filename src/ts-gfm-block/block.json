@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "tarosky/gfm",
+	"version": "1.0.0",
+	"title": "GitHub Flavored Markdown",
+	"category": "text",
+	"icon": "editor-code",
+	"description": "GitHub Flavored Markdown (GFM) ブロック",
+	"attributes": {
+		"markdown": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"example": {},
+	"supports": {
+		"html": false
+	},
+	"textdomain": "ts-gfm",
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"viewScript": [ "file:./view.js" ],
+	"viewStyle": [ "prism-theme" ]
+}

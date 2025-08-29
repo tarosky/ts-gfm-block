@@ -1,0 +1,65 @@
+name: Create Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build plugin
+      run: npm run build
+
+    - name: Create plugin ZIP
+      run: npm run plugin-zip
+
+    - name: Get plugin version
+      id: version
+      run: |
+        VERSION=$(grep "Version:" ts-gfm-block.php | sed 's/.*Version:\s*\([0-9.]*\).*/\1/')
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+        echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: ${{ github.ref_name }}
+        name: Release ${{ steps.version.outputs.version }}
+        body: |
+          # Release ${{ steps.version.outputs.version }}
+          
+          WordPress プラグイン「Tarosky GitHub Flavored Markdown Block」のリリースです。
+          
+          ## インストール方法
+          1. 下記の `ts-gfm-block.zip` をダウンロード
+          2. WordPress管理画面の「プラグイン」>「新規追加」>「プラグインのアップロード」
+          3. ZIPファイルをアップロードして有効化
+          
+          ## 主な機能
+          - GitHub Flavored Markdown (GFM) ブロック
+          - GitHub API を使った正確なマークダウン変換
+          - Prism.js による syntax highlighting
+          - キャッシュシステムによる高速化
+          - GitHub Personal Access Token 対応
+          
+          詳細は [README](https://github.com/${{ github.repository }}/blob/main/README.md) をご確認ください。
+        files: ts-gfm-block.zip
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
