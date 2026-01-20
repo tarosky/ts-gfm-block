@@ -21,8 +21,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-// Load settings
+// Load includes.
 require_once __DIR__ . '/includes/settings.php';
+require_once __DIR__ . '/includes/class-sync.php';
+require_once __DIR__ . '/includes/class-meta-box.php';
+require_once __DIR__ . '/includes/class-admin.php';
+
+// Load WP-CLI commands.
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once __DIR__ . '/cli/class-cli.php';
+}
+
+// Initialize sync features.
+add_action( 'init', 'ts_gfm_init_sync_features' );
+
+/**
+ * Initialize GitHub Handbook sync features.
+ */
+function ts_gfm_init_sync_features() {
+	// Only load admin features in admin context.
+	if ( is_admin() ) {
+		Ts_Gfm_Meta_Box::get_instance()->init();
+		Ts_Gfm_Admin::get_instance()->init();
+	}
+}
 /**
  * Registers the block using a `blocks-manifest.php` file, which improves the performance of block type registration.
  * Behind the scenes, it also registers all assets so they can be enqueued
@@ -122,11 +144,50 @@ function ts_gfm_render_callback( $attributes ) {
 			// GitHub APIが失敗した場合はマークダウンをエスケープして表示
 			$html = '<pre>' . esc_html( $markdown ) . '</pre>';
 		} else {
+			// Restore camo-proxied URLs to local URLs.
+			$html = ts_gfm_restore_camo_urls( $html );
 			// 成功した場合はキャッシュに保存（24時間）
 			set_transient( $cache_key, $html, DAY_IN_SECONDS );
 		}
 	}
 	return sprintf( '<div class="wp-block-tarosky-gfm">%s</div>', ts_gfm_convert_to_prism_html( $html ) );
+}
+
+/**
+ * Restore camo-proxied URLs to original local URLs.
+ *
+ * GitHub's Markdown API proxies all image URLs through camo.githubusercontent.com.
+ * This function decodes the hex-encoded original URLs and restores local wp-content URLs.
+ *
+ * @param string $html HTML content with camo URLs.
+ * @return string HTML with restored local URLs.
+ */
+function ts_gfm_restore_camo_urls( $html ) {
+	// Pattern to match camo URLs: https://camo.githubusercontent.com/<hash>/<hex-encoded-url>
+	$pattern = '/https:\/\/camo\.githubusercontent\.com\/[a-f0-9]+\/([a-f0-9]+)/i';
+
+	return preg_replace_callback(
+		$pattern,
+		function ( $matches ) {
+			$hex_url = $matches[1];
+
+			// Decode hex to string.
+			$decoded_url = '';
+			$length      = strlen( $hex_url );
+			for ( $i = 0; $i < $length; $i += 2 ) {
+				$decoded_url .= chr( hexdec( substr( $hex_url, $i, 2 ) ) );
+			}
+
+			// Only restore URLs pointing to local wp-content/uploads/gfm.
+			if ( strpos( $decoded_url, '/wp-content/uploads/gfm/' ) !== false ) {
+				return $decoded_url;
+			}
+
+			// Keep camo URL for external images.
+			return $matches[0];
+		},
+		$html
+	);
 }
 
 /**

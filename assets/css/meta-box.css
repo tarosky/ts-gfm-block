@@ -1,0 +1,82 @@
+/**
+ * Meta box styles for GitHub sync functionality.
+ */
+
+#ts-gfm-sync-box .ts-gfm-status {
+	margin: 0.5em 0;
+	padding: 0.5em;
+	border-radius: 4px;
+}
+
+#ts-gfm-sync-box .ts-gfm-status .dashicons {
+	vertical-align: middle;
+	margin-right: 0.25em;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-synced {
+	background: #d4edda;
+	color: #155724;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-synced .dashicons {
+	color: #28a745;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-outdated {
+	background: #fff3cd;
+	color: #856404;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-outdated .dashicons {
+	color: #ffc107;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-not-found,
+#ts-gfm-sync-box .ts-gfm-status-not_found {
+	background: #f8d7da;
+	color: #721c24;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-not-found .dashicons,
+#ts-gfm-sync-box .ts-gfm-status-not_found .dashicons {
+	color: #dc3545;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-unsynced,
+#ts-gfm-sync-box .ts-gfm-status-no-path {
+	background: #e2e3e5;
+	color: #383d41;
+}
+
+#ts-gfm-sync-box .ts-gfm-status-unsynced .dashicons,
+#ts-gfm-sync-box .ts-gfm-status-no-path .dashicons {
+	color: #6c757d;
+}
+
+#ts-gfm-sync-result .ts-gfm-success {
+	background: #d4edda;
+	color: #155724;
+	padding: 0.5em;
+	border-radius: 4px;
+}
+
+#ts-gfm-sync-result .ts-gfm-error {
+	background: #f8d7da;
+	color: #721c24;
+	padding: 0.5em;
+	border-radius: 4px;
+}
+
+#ts-gfm-sync-result .dashicons {
+	vertical-align: middle;
+	margin-right: 0.25em;
+}
+
+#ts-gfm-sync-spinner {
+	float: none;
+	margin-left: 4px;
+}
+
+#ts-gfm-check-status {
+	font-size: 12px;
+}
