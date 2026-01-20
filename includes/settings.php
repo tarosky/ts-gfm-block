@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Register settings
  */
 function ts_gfm_register_settings() {
-	// Register setting
+	// Register GitHub token setting.
 	register_setting(
 		'ts_gfm_settings',
 		'ts_gfm_github_token',
@@ -25,7 +25,18 @@ function ts_gfm_register_settings() {
 		)
 	);
 
-	// Add settings section
+	// Register post types setting.
+	register_setting(
+		'ts_gfm_settings',
+		'ts_gfm_sync_post_types',
+		array(
+			'type'              => 'array',
+			'sanitize_callback' => 'ts_gfm_sanitize_post_types',
+			'default'           => array( 'post' ),
+		)
+	);
+
+	// Add GitHub API settings section.
 	add_settings_section(
 		'ts_gfm_api_settings',
 		__( 'GitHub API設定', 'ts-gfm' ),
@@ -33,7 +44,15 @@ function ts_gfm_register_settings() {
 		'ts-gfm-settings'
 	);
 
-	// Add settings field
+	// Add sync settings section.
+	add_settings_section(
+		'ts_gfm_sync_settings',
+		__( 'マークダウン同期設定', 'ts-gfm' ),
+		'ts_gfm_sync_settings_section_callback',
+		'ts-gfm-settings'
+	);
+
+	// Add GitHub token field.
 	add_settings_field(
 		'ts_gfm_github_token',
 		__( 'GitHub Personal Access Token', 'ts-gfm' ),
@@ -41,11 +60,85 @@ function ts_gfm_register_settings() {
 		'ts-gfm-settings',
 		'ts_gfm_api_settings'
 	);
+
+	// Add post types field.
+	add_settings_field(
+		'ts_gfm_sync_post_types',
+		__( '同期機能を利用する投稿タイプ', 'ts-gfm' ),
+		'ts_gfm_sync_post_types_field_callback',
+		'ts-gfm-settings',
+		'ts_gfm_sync_settings'
+	);
 }
 add_action( 'admin_init', 'ts_gfm_register_settings' );
 
 /**
- * Sanitize token input
+ * Sanitize post types setting.
+ *
+ * @param mixed $input Input value.
+ * @return array Sanitized post types.
+ */
+function ts_gfm_sanitize_post_types( $input ) {
+	if ( ! is_array( $input ) ) {
+		return array( 'post' );
+	}
+
+	$valid_post_types = get_post_types( array( 'public' => true ), 'names' );
+	$sanitized        = array();
+
+	foreach ( $input as $post_type ) {
+		$post_type = sanitize_key( $post_type );
+		if ( in_array( $post_type, $valid_post_types, true ) ) {
+			$sanitized[] = $post_type;
+		}
+	}
+
+	return ! empty( $sanitized ) ? $sanitized : array( 'post' );
+}
+
+/**
+ * Sync settings section callback.
+ */
+function ts_gfm_sync_settings_section_callback() {
+	echo '<p>' . esc_html__( 'GitHubリポジトリからマークダウンファイルを同期する機能の設定です。', 'ts-gfm' ) . '</p>';
+}
+
+/**
+ * Post types field callback.
+ */
+function ts_gfm_sync_post_types_field_callback() {
+	$saved_types = get_option( 'ts_gfm_sync_post_types', array( 'post' ) );
+	if ( ! is_array( $saved_types ) ) {
+		$saved_types = array( 'post' );
+	}
+
+	$post_types = get_post_types( array( 'public' => true ), 'objects' );
+
+	echo '<fieldset>';
+	foreach ( $post_types as $post_type ) {
+		// Skip attachment.
+		if ( 'attachment' === $post_type->name ) {
+			continue;
+		}
+
+		$checked = in_array( $post_type->name, $saved_types, true ) ? 'checked' : '';
+		printf(
+			'<label style="display: block; margin-bottom: 0.5em;"><input type="checkbox" name="ts_gfm_sync_post_types[]" value="%s" %s /> %s <code>%s</code></label>',
+			esc_attr( $post_type->name ),
+			esc_attr( $checked ),
+			esc_html( $post_type->label ),
+			esc_html( $post_type->name )
+		);
+	}
+	echo '</fieldset>';
+	echo '<p class="description">' . esc_html__( '選択した投稿タイプでGitHub同期機能が利用できます。', 'ts-gfm' ) . '</p>';
+}
+
+/**
+ * Sanitize token input.
+ *
+ * @param string $input Token input value.
+ * @return string Sanitized token.
  */
 function ts_gfm_sanitize_token( $input ) {
 	// トークンの基本的なバリデーション
@@ -56,8 +149,10 @@ function ts_gfm_sanitize_token( $input ) {
 	// 空白を削除
 	$input = trim( $input );
 
-	// GitHubトークンの形式をチェック（ghp_またはgithub_pat_で始まる）
-	if ( ! preg_match( '/^(ghp_|github_pat_)[a-zA-Z0-9]{36,}$/', $input ) ) {
+	// GitHubトークンの形式をチェック
+	// - Classic PAT: ghp_ + 36文字以上の英数字
+	// - Fine-grained PAT: github_pat_ + 英数字とアンダースコア（22文字以上）
+	if ( ! preg_match( '/^(ghp_[a-zA-Z0-9]{36,}|github_pat_[a-zA-Z0-9_]{22,})$/', $input ) ) {
 		add_settings_error(
 			'ts_gfm_github_token',
 			'invalid_token',
@@ -83,9 +178,9 @@ function ts_gfm_api_settings_section_callback() {
  * GitHub token field callback
  */
 function ts_gfm_github_token_field_callback() {
-	$token = get_option( 'ts_gfm_github_token', '' );
+	$token               = get_option( 'ts_gfm_github_token', '' );
 	$is_constant_defined = defined( 'TS_GFM_GITHUB_TOKEN' );
-	
+
 	if ( $is_constant_defined ) {
 		echo '<input type="text" value="' . esc_attr__( '定数で設定済み', 'ts-gfm' ) . '" class="regular-text" disabled />';
 		echo '<p class="description">' . esc_html__( 'wp-config.phpでTS_GFM_GITHUB_TOKEN定数が定義されています。', 'ts-gfm' ) . '</p>';
@@ -219,21 +314,21 @@ function ts_gfm_settings_page() {
 function ts_gfm_get_token_status() {
 	if ( defined( 'TS_GFM_GITHUB_TOKEN' ) && ! empty( TS_GFM_GITHUB_TOKEN ) ) {
 		return array(
-			'source' => 'constant',
+			'source'    => 'constant',
 			'has_token' => true,
 		);
 	}
-	
+
 	$option_token = get_option( 'ts_gfm_github_token', '' );
 	if ( ! empty( $option_token ) ) {
 		return array(
-			'source' => 'option',
+			'source'    => 'option',
 			'has_token' => true,
 		);
 	}
-	
+
 	return array(
-		'source' => 'none',
+		'source'    => 'none',
 		'has_token' => false,
 	);
 }
@@ -246,13 +341,13 @@ function ts_gfm_get_github_token() {
 	if ( defined( 'TS_GFM_GITHUB_TOKEN' ) && ! empty( TS_GFM_GITHUB_TOKEN ) ) {
 		return TS_GFM_GITHUB_TOKEN;
 	}
-	
+
 	// 2. 設定画面に保存された値があればそれを使う
 	$option_token = get_option( 'ts_gfm_github_token', '' );
 	if ( ! empty( $option_token ) ) {
 		return $option_token;
 	}
-	
+
 	// 3. なにもなければ空文字（認証なし）
 	return '';
 }
@@ -262,14 +357,14 @@ function ts_gfm_get_github_token() {
  */
 function ts_gfm_clear_all_cache() {
 	global $wpdb;
-	
+
 	// ts_gfm_で始まるすべてのトランジェントを削除
 	$wpdb->query(
 		"DELETE FROM {$wpdb->options} 
 		WHERE option_name LIKE '_transient_ts_gfm_%' 
 		OR option_name LIKE '_transient_timeout_ts_gfm_%'"
 	);
-	
+
 	// オブジェクトキャッシュもクリア
 	wp_cache_flush();
 }
