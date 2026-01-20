@@ -5,6 +5,14 @@
 	"author": "Tarosky",
 	"license": "GPL-3.0-or-later",
 	"main": "build/index.js",
+	"files": [
+		"assets",
+		"build",
+		"cli",
+		"includes",
+		"ts-gfm-block.php",
+		"readme.txt"
+	],
 	"scripts": {
 		"build": "wp-scripts build --blocks-manifest",
 		"format": "wp-scripts format",
